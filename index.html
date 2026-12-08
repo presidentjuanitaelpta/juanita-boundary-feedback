@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juanita Elementary Boundary Feedback Helper</title>
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--cp-bg);
+  color: var(--cp-text);
+  line-height: 1.55;
+}
+a { color: var(--cp-link); }
+
+/* ---------- App shell: sidebar + content ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 272px 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--cp-bg-elevated);
+  border-right: 1px solid var(--cp-border);
+  padding: 20px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--cp-border); margin-bottom: 4px; }
+.brand h1 { font-size: 1.05rem; margin: 0 0 4px; line-height: 1.3; }
+.brand .tag-pill { display:inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing:.04em; text-transform:uppercase; background: var(--cp-accent-soft); color: var(--cp-accent); border: 1px solid var(--cp-accent); border-radius: 999px; padding: 2px 8px; margin-top: 6px; }
+.deadline-chip { margin: 2px 10px 10px; font-size: 0.78rem; background: var(--cp-highlight); border: 1px solid var(--cp-accent); border-radius: 10px; padding: 8px 10px; color: var(--cp-text); }
+.deadline-chip b { color: var(--cp-accent); }
+
+nav.sidenav { display: flex; flex-direction: column; gap: 2px; }
+nav.sidenav button {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; text-align: left;
+  background: transparent; border: none; border-radius: 10px;
+  padding: 10px 10px; font-size: 0.86rem; color: var(--cp-text);
+  cursor: pointer; font-family: inherit;
+}
+nav.sidenav button:hover { background: var(--cp-surface-soft); }
+nav.sidenav button.active { background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 600; }
+nav.sidenav button .ic { font-size: 1.05rem; width: 1.3em; text-align: center; flex-shrink: 0; }
+nav.sidenav button .lbl { flex: 1; }
+nav.sidenav button .count { font-size: 0.68rem; opacity: .75; }
+
+.sidebar-footer { margin-top: auto; font-size: 0.72rem; color: var(--cp-text-soft); padding: 10px; border-top: 1px solid var(--cp-border); }
+
+/* mobile nav toggle */
+.mobile-topbar { display: none; }
+
+main.content {
+  padding: 28px 36px 60px;
+  max-width: 1040px;
+  width: 100%;
+}
+.page { display: none; animation: fadein .15s ease-in; }
+.page.active { display: block; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+.page-header { margin-bottom: 20px; }
+.page-header h2 { font-size: 1.5rem; margin: 0 0 6px; }
+.page-header p.lede { color: var(--cp-text-muted); margin: 0; font-size: 0.95rem; max-width: 760px; }
+
+.card {
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14);
+}
+.card h3 { margin-top: 0; }
+.disclaimer {
+  background: var(--cp-accent-soft);
+  border: 1px solid var(--cp-accent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 0.86rem;
+}
+.disclaimer b { color: var(--cp-accent); }
+
+/* stat cards */
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin: 14px 0; }
+.stat-card { background: var(--cp-surface-soft); border: 1px solid var(--cp-border); border-radius: 12px; padding: 14px; text-align: center; }
+.stat-card .num { font-size: 1.7rem; font-weight: 700; color: var(--cp-accent); line-height: 1.1; }
+.stat-card .lbl { font-size: 0.74rem; color: var(--cp-text-muted); margin-top: 4px; }
+.stat-card.scenarioA .num { color: var(--cp-success); }
+.stat-card.scenarioB .num { color: var(--cp-link); }
+.stat-card.scenarioC .num { color: var(--cp-danger); }
+
+/* two-up responsive grid for Overview cards */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 16px; align-items: start; }
+.grid-2 > .card { margin-bottom: 0; }
+
+/* horizontal action steps */
+.action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 14px; margin: 14px 0; }
+.action-step { background: var(--cp-surface-soft); border: 1px solid var(--cp-border); border-radius: 12px; padding: 14px; position: relative; }
+.action-step .step-num { display:inline-flex; align-items:center; justify-content:center; width: 26px; height: 26px; border-radius: 999px; background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; font-size: .82rem; margin-bottom: 8px; }
+.action-step .step-title { font-weight: 700; font-size: .92rem; margin-bottom: 4px; }
+.action-step .step-desc { font-size: .84rem; color: var(--cp-text-muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.83rem; margin: 10px 0; }
+th, td { border: 1px solid var(--cp-border); padding: 6px 8px; text-align: left; }
+th { background: var(--cp-surface-soft); position: sticky; top: 0; }
+.table-scroll { overflow-x: auto; border-radius: 10px; }
+
+.tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-right: 6px; background: var(--cp-surface-soft); color: var(--cp-text-muted); border: 1px solid var(--cp-border); }
+.tag.a { background: var(--cp-accent-soft); color: var(--cp-success); border-color: var(--cp-success); }
+.tag.b { background: var(--cp-highlight); color: var(--cp-link); border-color: var(--cp-link); }
+.tag.c { background: rgba(220,38,38,0.1); color: var(--cp-danger); border-color: var(--cp-danger); }
+.source { font-size: 0.76rem; color: var(--cp-text-soft); margin-top: 6px; }
+
+/* accordion */
+.accordion { border: 1px solid var(--cp-border); border-radius: 12px; overflow: hidden; margin-bottom: 10px; background: var(--cp-surface); }
+.accordion > summary { list-style:none; cursor: pointer; padding: 14px 16px; display:flex; align-items:center; gap:10px; font-weight:600; background: var(--cp-surface-soft); }
+.accordion > summary::-webkit-details-marker { display:none; }
+.accordion > summary .chev { margin-left:auto; transition: transform .15s; font-size: .8rem; color: var(--cp-text-muted); }
+.accordion[open] > summary .chev { transform: rotate(90deg); }
+.accordion .acc-body { padding: 16px; border-top: 1px solid var(--cp-border); }
+.accordion > summary .badge { font-size:.7rem; border-radius:999px; padding:2px 9px; background:var(--cp-surface); border:1px solid var(--cp-border); color:var(--cp-text-muted); }
+
+.scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px,1fr)); gap: 14px; }
+.scenario-card { border-left: 4px solid var(--cp-border-strong); padding-left: 14px; }
+.scenario-card.A { border-color: var(--cp-success); }
+.scenario-card.B { border-color: var(--cp-link); }
+.scenario-card.C { border-color: var(--cp-danger); }
+
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+.small { font-size: 0.8rem; color: var(--cp-text-muted); }
+.pill-row { display:flex; gap:8px; flex-wrap: wrap; margin: 6px 0 14px; }
+.gap-list li { background: var(--cp-accent-soft); padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; list-style: none; }
+
+/* ---------- Feedback Wizard ---------- */
+.wizard { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 16px; overflow: hidden; box-shadow: 0 0 2px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.14); }
+.wizard-steps { display:flex; gap:4px; padding: 14px 18px; background: var(--cp-surface-soft); border-bottom: 1px solid var(--cp-border); overflow-x:auto; }
+.wizard-steps .step-dot {
+  flex: 1; min-width: 26px; height: 7px; border-radius: 999px; background: var(--cp-border); cursor: pointer; border: none; padding:0;
+}
+.wizard-steps .step-dot.done { background: var(--cp-success); }
+.wizard-steps .step-dot.current { background: var(--cp-accent); }
+.wizard-body { padding: 24px 26px; min-height: 300px; }
+.wizard-q-index { font-size: .75rem; color: var(--cp-text-muted); text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+.wizard-q-title { font-size: 1.2rem; margin: 6px 0 16px; }
+.wizard-hint { font-size: .85rem; color: var(--cp-text-muted); margin-bottom: 14px; }
+
+.chip-grid { display: grid; gap: 10px; }
+.chip {
+  display:flex; gap: 10px; align-items:flex-start; text-align:left;
+  border: 1.5px solid var(--cp-border); background: var(--cp-surface-soft);
+  border-radius: 12px; padding: 12px 14px; cursor: pointer; font-family: inherit; color: var(--cp-text);
+  transition: border-color .1s, background .1s;
+}
+.chip:hover { border-color: var(--cp-border-strong); }
+.chip.selected { border-color: var(--cp-accent); background: var(--cp-accent-soft); }
+.chip .chk { flex-shrink:0; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--cp-border-strong); display:flex; align-items:center; justify-content:center; font-size: .75rem; margin-top: 1px; }
+.chip.selected .chk { background: var(--cp-accent); border-color: var(--cp-accent); color: var(--cp-accent-fg); }
+.chip .chip-text { font-size: .9rem; }
+.chip .chip-source { display:block; font-size: .74rem; color: var(--cp-text-soft); margin-top: 3px; }
+.chip.addon.added { opacity: .5; cursor: default; }
+.chip.addon .chk { border-radius: 999px; }
+.addon-label { font-size: .82rem; font-weight: 600; color: var(--cp-text-muted); margin: 18px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+.personal-prompts { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.personal-prompts li { background: var(--cp-surface-soft); border: 1px solid var(--cp-border); border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
+.personal-prompts li b { color: var(--cp-accent); }
+
+textarea.draft {
+  width: 100%; min-height: 90px; margin-top: 14px;
+  background: var(--cp-surface-soft); border: 1px solid var(--cp-border);
+  border-radius: 10px; padding: 10px; color: var(--cp-text); font-family: inherit; font-size: 0.88rem; resize: vertical;
+}
+.wizard-footer { display:flex; justify-content: space-between; align-items:center; padding: 16px 26px; border-top: 1px solid var(--cp-border); background: var(--cp-surface-soft); gap: 10px; flex-wrap: wrap; }
+button.btn {
+  border-radius: 10px; font-size: 0.88rem; cursor: pointer; font-family: inherit; padding: 10px 18px; border: 1px solid transparent;
+}
+button.btn.primary { background: var(--cp-accent); color: var(--cp-accent-fg); }
+button.btn.primary:hover { background: var(--cp-accent-hover); }
+button.btn.primary:disabled { opacity: .4; cursor: not-allowed; }
+button.btn.secondary { background: var(--cp-surface); color: var(--cp-text); border-color: var(--cp-border); }
+button.btn.secondary:hover { border-color: var(--cp-border-strong); }
+button.btn.ghost { background: transparent; color: var(--cp-text-muted); border-color: transparent; }
+
+#summaryOut {
+  white-space: pre-wrap; background: var(--cp-surface-soft); border: 1px solid var(--cp-border);
+  border-radius: 10px; padding: 14px; font-size: 0.85rem; margin-top: 10px; max-height: 420px; overflow:auto;
+}
+.progress-track { height: 6px; border-radius: 999px; background: var(--cp-border); overflow:hidden; margin-bottom: 4px;}
+.progress-fill { height: 100%; background: var(--cp-accent); transition: width .2s; }
+
+/* responsive */
+@media (max-width: 880px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: 0; top: 0; height: 100vh; width: 260px; z-index: 50; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--cp-shadow); }
+  .sidebar.open { transform: translateX(0); }
+  .mobile-topbar { display:flex; align-items:center; gap:10px; padding: 12px 16px; background: var(--cp-bg-elevated); border-bottom: 1px solid var(--cp-border); position: sticky; top:0; z-index: 40; }
+  .mobile-topbar button { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 8px; padding: 8px 10px; cursor:pointer; font-size:1rem; }
+  .mobile-topbar .mt-title { font-size: .95rem; font-weight: 600; }
+  main.content { padding: 20px 16px 50px; }
+  .scrim { display:none; position fixed; }
+  .scrim.show { display:block; position: fixed; inset:0; background: rgba(0,0,0,.35); z-index: 45; }
+}
+</style>
+</head>
+<body>
+
+<div class="mobile-topbar">
+  <button id="menuToggle" aria-label="Open menu">&#9776;</button>
+  <span class="mt-title">Juanita Boundary Feedback Helper</span>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>Juanita Elementary<br>Boundary Feedback Helper</h1>
+      <span class="tag-pill">Independent parent resource</span>
+    </div>
+    <div class="deadline-chip"><b>Survey closes Dec 18, 2026.</b><br>Open house: Dec 8, 6-8pm, Juanita HS Commons.</div>
+    <nav class="sidenav" id="sidenav">
+      <button data-page="overview"><span class="ic">🏠</span><span class="lbl">Overview</span></button>
+      <button data-page="keepopen"><span class="ic">🛡️</span><span class="lbl">Why Keep Juanita Open</span></button>
+      <button data-page="scenarios"><span class="ic">🗺️</span><span class="lbl">Scenarios A / B / C</span></button>
+      <button data-page="numbers"><span class="ic">📊</span><span class="lbl">By the Numbers</span></button>
+      <button data-page="opportunities"><span class="ic">🔎</span><span class="lbl">Objective Opportunities</span></button>
+      <button data-page="programs"><span class="ic">🏫</span><span class="lbl">Program &amp; Event Comparison</span></button>
+      <button data-page="sources"><span class="ic">📚</span><span class="lbl">Sources</span></button>
+    </nav>
+    <div class="sidebar-footer">Not an official LWSD, PTA, or school document. Built by a parent from publicly available district and PTA sources. Verify at the Dec 8 open house.</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- OVERVIEW -->
+    <section class="page active" id="page-overview">
+      <div class="page-header">
+        <h2>Overview</h2>
+        <p class="lede">What's happening with LWSD's December 2026 boundary realignment, and why it matters for Juanita Elementary families.</p>
+      </div>
+
+      <div class="disclaimer">
+        <b>This is not an official LWSD, PTA, or school document.</b> It was built by a parent using (1) LWSD's public realignment pages and official scenario PDFs, (2) a parent/PTA research document (Dec 4, 2026), (3) the exact questions published on the district's ThoughtExchange feedback survey, and (4) the public PTA/PTSA websites of Juanita and the three schools that would receive its students under Scenario C. Every figure here is reproduced from those sources with citations — nothing is invented. Please verify at the Dec 8 open house before relying on anything here.
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">What's happening</h3>
+        <p>Lake Washington School District is reviewing school boundaries, capacity, and possible school consolidation/closure due to declining enrollment. The district published three draft boundary scenarios affecting the Juanita High School feeder area. Any approved changes take effect <b>as early as September 2028</b>.</p>
+        <div class="stat-row">
+          <div class="stat-card scenarioA"><div class="num">A</div><div class="lbl">Juanita stays open<br>no closures</div></div>
+          <div class="stat-card scenarioB"><div class="num">B</div><div class="lbl">Juanita stays open<br>&amp; grows (368→414 seats)</div></div>
+          <div class="stat-card scenarioC"><div class="num">C</div><div class="lbl">Juanita closes<br>becomes preschool center</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="border:2px solid var(--cp-accent);">
+        <h3 style="margin-top:0;">📣 Take action — here's exactly what to do</h3>
+        <p>The committee gets the most influence from many specific, individual parent comments. Here's what actually moves the needle, roughly in priority order:</p>
+        <div class="action-grid">
+          <div class="action-step">
+            <div class="step-num">1</div>
+            <div class="step-title">Submit your own feedback, in your own words</div>
+            <div class="step-desc">Submit a well-sourced, personalized response at <a href="https://my.thoughtexchange.com/participate/671434576" target="_blank">the survey</a> by Dec 18. Boards discount identical/form-letter responses — personalize before submitting.</div>
+          </div>
+          <div class="action-step">
+            <div class="step-num">2</div>
+            <div class="step-title">Attend the Dec 8 open house</div>
+            <div class="step-desc">6-8 p.m., Juanita High School Commons. Ask the committee specific, pointed questions and get written answers where possible.</div>
+          </div>
+          <div class="action-step">
+            <div class="step-num">3</div>
+            <div class="step-title">Sign up for public testimony</div>
+            <div class="step-desc">At a School Board meeting. Short, specific comments (under 2 minutes) each covering a different point land better than one long statement.</div>
+          </div>
+          <div class="action-step">
+            <div class="step-num">4</div>
+            <div class="step-title">Coordinate with your neighbors</div>
+            <div class="step-desc">Reach families in your specific boundary-change area, including incoming-kindergarten families, so the committee hears from everyone affected.</div>
+          </div>
+          <div class="action-step">
+            <div class="step-num">5</div>
+            <div class="step-title">Connect with the PTSA Council</div>
+            <div class="step-desc">The Lake Washington PTSA Council and, where interests align, the Thoreau, Sandburg, and Keller PTAs — some of their families are affected too, under different scenarios.</div>
+          </div>
+        </div>
+        <div class="source">Source: Juanita PTA Boundary Realignment Advocacy Discussion (Dec 4, 2026), "Advocacy actions" section.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Key dates</h3>
+          <ul>
+            <li><b>Dec 7, 2026</b> — School Board study session, boundary process update</li>
+            <li><b>Dec 8, 2026, 6-8 p.m.</b> — Open house, Juanita High School Commons (also Lake Washington HS)</li>
+            <li><b>Dec 9, 2026</b> — Open house, Redmond High School Commons</li>
+            <li><b>Dec 10, 2026</b> — Open house, Eastlake High School Commons</li>
+            <li><b>Dec 18, 2026</b> — Community (ThoughtExchange) survey feedback window closes</li>
+            <li>No school board decision date has been published yet.</li>
+          </ul>
+          <div class="source">Source: lwsd.org/realignment and the LWSD ThoughtExchange "Welcome" message (confirmed live Dec 7, 2026).</div>
+        </div>
+
+        <div class="card">
+          <h3>Why this matters for Juanita families</h3>
+          <ul>
+            <li>Juanita is currently projected at <b>83-85% utilization</b> through 2035-36 under existing boundaries — it is <i>not</i> an under-used building.</li>
+            <li>Juanita runs a walkable-neighborhood model: only <b>3 bus routes</b> serve the school today.</li>
+            <li>Juanita hosts long-running community programs: a 5th-grade, 4-day/3-night outdoor-education trip to IslandWood, 30 PTA-run programs/events, Boys &amp; Girls Club before/after-school care with financial aid, and an on-site preschool.</li>
+            <li>Scenario C would close the building, split the current ~307-321 K-5 students three ways, and end several of the above programs in their current form.</li>
+          </ul>
+          <div class="source">Source: Juanita PTA Boundary Realignment Advocacy Discussion (Dec 4, 2026); juanitaelpta.com.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY KEEP OPEN -->
+    <section class="page" id="page-keepopen">
+      <div class="page-header">
+        <h2>Why Keep Juanita Elementary Open</h2>
+        <p class="lede">A summary of the strongest, best-sourced reasons against closing Juanita (Scenario C), pulled together from every page of this app. Use this as a quick reference, or as raw material for your own written response to the <a href="https://my.thoughtexchange.com/participate/671434576" target="_blank">LWSD feedback survey</a>.</p>
+      </div>
+
+      <div class="disclaimer">
+        This page intentionally argues one side — it collects the case <i>against</i> Scenario C specifically. For the balanced, honest view including Scenario C's genuine capacity upsides, see <button class="btn ghost" style="padding:0;text-decoration:underline;color:var(--cp-link);display:inline" onclick="goPage('opportunities')">Objective Opportunities</button>. Every point below is sourced and linked back to the page where you can verify it.
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">1. Juanita is not an under-used building</h3>
+        <ul>
+          <li>Juanita is projected at <b>83-85% utilization</b> through 2035-36 under current boundaries — squarely in the district's own "normal" range, not a candidate for closure on capacity grounds alone.</li>
+          <li>Scenario A proves the point: it keeps every elementary school in the area at a reasonable <b>79-95% utilization</b> range with <i>zero closures</i>, including Juanita at 94%. If a no-closure plan balances the whole area, closure isn't the only option on the table.</li>
+          <li>Closing a school is supposed to be used, per the district's own stated criteria, only when other strategies "would not adequately address sustained excess capacity" — a bar Juanita's own numbers don't clearly meet.</li>
+        </ul>
+        <div class="source">See: By the Numbers, Scenarios A/B/C pages.</div>
+      </div>
+
+      <div class="card">
+        <h3>2. Scenario C is the most disruptive option by a wide margin</h3>
+        <ul>
+          <li><b>298 students affected</b> — roughly double Scenario A's 147 — and the only scenario that eliminates a school entirely rather than redrawing lines around it.</li>
+          <li>Juanita's ~307-321 current K-5 students would be split <b>three ways</b>, between Thoreau, Keller, and Sandburg — fracturing one community into three.</li>
+          <li>The district's own figures don't fully add up: Scenario C's stated area-by-area moves only account for about 208 of Juanita's actual ~307 students — a reconciliation gap the district has not explained.</li>
+        </ul>
+        <div class="source">See: Scenarios A/B/C page, "Exactly which students move where"; Research Gaps.</div>
+      </div>
+
+      <div class="card">
+        <h3>3. It creates worse overcrowding than doing nothing at all</h3>
+        <ul>
+          <li>Scenario C pushes <b>Kamiakin Middle School to 142% utilization</b> in 2028-29 — worse than making no boundary changes whatsoever (132%), and worse than either other scenario (137% under A, 116% under B).</li>
+          <li>Sandburg (494-504 students) and Thoreau (375-398 students) would need to absorb significantly more classes under this plan, raising open questions about whether their gyms, music rooms, and specialist staff can actually keep up.</li>
+          <li>Muir ES would also tighten to 99% utilization in 2028-29 under this scenario, despite not being a direct destination for Juanita students.</li>
+        </ul>
+        <div class="source">See: Objective Opportunities page, "Quick comparison" table.</div>
+      </div>
+
+      <div class="card">
+        <h3>4. Juanita's community programs have no confirmed equivalent at the receiving schools</h3>
+        <ul>
+          <li>Juanita's 5th-grade outdoor-education trip is <b>4 days and 3 nights</b> at IslandWood, PTA-funded with financial aid for families in need. The closest confirmed alternative, at Thoreau, is a <b>single day</b> at Camp Seymour. Keller's PTA site shows no outdoor-ed program at all, and Sandburg's budget references an unnamed "5th Grade Event" at $11/student that has never been confirmed as comparable.</li>
+          <li>After excluding internal PTA committee roles and counting only real family-facing programs, Juanita runs about <b>30 programs/events</b> a year — far more than Sandburg's 9 or Keller's 4 (Thoreau, at 25, is the strongest of the three receiving schools, but still behind Juanita).</li>
+          <li>Juanita is supported by its own independent <b>Juanita Schools Foundation</b> (a dedicated 501(c)(3) since 1995, funding school supplies and after-school enrichment) — no equivalent dedicated, building-level foundation was found for Keller, Sandburg, Thoreau, Bell, or Muir.</li>
+          <li>Juanita is the <b>only one of these six schools</b> whose before/after-school care is run by the Boys &amp; Girls Club. Keller, Sandburg, Thoreau, Bell, and Muir all rely on the district-run, <b>waitlist-based</b> LWSD Extended Day program instead — families moved from Juanita would be switching providers, not just buildings.</li>
+        </ul>
+        <div class="source">See: Program &amp; Event Comparison page.</div>
+      </div>
+
+      <div class="card">
+        <h3>5. It ends a genuinely walkable neighborhood school model</h3>
+        <ul>
+          <li>Juanita runs on just <b>3 bus routes</b> today — most students walk, bike, or are dropped off. The district's own criteria list walkability and transportation as factors to weigh.</li>
+          <li>Some families near the Goodwill-site development may need to cross a busy arterial (100th Ave NE) on foot to reach Keller under this scenario, and the district has not published a transportation or safety analysis for any scenario.</li>
+          <li>The district has not published the net cost savings of closing Juanita after accounting for classroom teachers who move with their students — estimates suggest a closure saves only about 2-4 teachers district-wide, since most classroom and specialist time simply moves with the students.</li>
+        </ul>
+        <div class="source">See: Research Gaps page.</div>
+      </div>
+
+      <div class="card">
+        <h3>6. Preschoolers lose continuity</h3>
+        <ul>
+          <li>Juanita would become a standalone preschool center under Scenario C, meaning preschoolers lose their on-site K-5 peer models and a same-building transition into kindergarten.</li>
+          <li>National data cited in the underlying research shows kindergarten teachers more often receive a child's records and information when the preschool class was in the <i>same</i> school — a continuity benefit a standalone center can't offer.</li>
+          <li>Scope questions remain unanswered: would a Juanita preschool center also absorb Bell's and Keller's preschool classrooms, compounding the transition challenge for even more families?</li>
+        </ul>
+        <div class="source">See: Scenarios A/B/C page; Research Gaps.</div>
+      </div>
+
+      <div class="card" style="border:2px solid var(--cp-accent);">
+        <h3 style="margin-top:0;">What to do with this</h3>
+        <p>None of this means Scenario C has zero upsides — it genuinely does relieve overcrowding at Keller and under-enrollment at Sandburg, and eventually routes some families to a newer Kamiakin building (see <button class="btn ghost" style="padding:0;text-decoration:underline;color:var(--cp-link);display:inline;font-size:inherit;" onclick="goPage('opportunities')">Objective Opportunities</button> for the fair accounting). But on balance, the case above is the strongest, most specific, best-sourced argument that Scenario A or B address the district's stated capacity concerns without the disruption, program losses, and unresolved data gaps that come with closing Juanita entirely. Submit your own response at <a href="https://my.thoughtexchange.com/participate/671434576" target="_blank">the LWSD feedback survey</a> by December 18, 2026.</p>
+      </div>
+    </section>
+
+
+    <!-- SCENARIOS -->
+    <section class="page" id="page-scenarios">
+      <div class="page-header">
+        <h2>Scenarios A / B / C</h2>
+        <p class="lede">Cross-referenced directly against LWSD's official scenario description PDFs (lwsd.org/realignment/december-2026-open-house-scenarios, Juanita High School feeder tab), downloaded and read Dec 7, 2026.</p>
+      </div>
+
+      <div class="card">
+        <h3>Students impacted, per the district's own numbers</h3>
+        <div class="stat-row">
+          <div class="stat-card scenarioA"><div class="num">147</div><div class="lbl">Scenario A<br>students affected</div></div>
+          <div class="stat-card scenarioB"><div class="num">298</div><div class="lbl">Scenario B<br>students affected</div></div>
+          <div class="stat-card scenarioC"><div class="num">298</div><div class="lbl">Scenario C<br>students affected</div></div>
+        </div>
+        <p class="small">These are the district's own stated "approximate number of current elementary school students affected" from each scenario's official description PDF. For Scenario C, this exactly matches the sum of its own area-by-area breakdown (42 Bell + 68 Keller + 48 Muir + 95 Sandburg + 45 Thoreau = 298). This <b>corrects an earlier version of this page</b>, which showed 410 for Scenario C from a different workbook calculation (likely a net enrollment-table change rather than a count of individually reassigned students).</p>
+        <div class="source">Source: JuanitaAreaDescriptionofScenarioA/B/C.pdf, official LWSD documents, downloaded Dec 7, 2026.</div>
+      </div>
+
+      <div class="table-scroll card" style="padding:0; overflow:hidden;">
+        <table style="margin:0;">
+          <tr><th>Scenario</th><th>Juanita ES outcome</th><th>Main boundary changes for Juanita</th><th>Students affected (official)</th><th>Juanita utilization 2028-29 / 2035-36</th></tr>
+          <tr><td><span class="tag a">A</span></td><td>Stays open, no closures</td><td>Gains Thoreau area west of 90th Ave NE and south of NE 145th St; loses area south of NE 124th St and 93rd Ln NE to Sandburg</td><td>147</td><td>94% / 95%</td></tr>
+          <tr><td><span class="tag b">B</span></td><td>Stays open; capacity 368→414; Quest moves to Juanita</td><td>Gains Keller area south of NE 132nd St / north of Juanita-Woodinville Way; loses area south of NE 124th St to Sandburg and area east of 90th Ave NE (NE 134th-139th St) to Thoreau. Keller becomes a preschool center.</td><td>298</td><td>93% / 94%</td></tr>
+          <tr><td><span class="tag c">C</span></td><td><b>Closes</b>; becomes a preschool center</td><td>North of NE 136th St → Thoreau; NE 131st Way to NE 136th St → Keller; south of NE 131st Way → Sandburg</td><td>298</td><td>Closed</td></tr>
+        </table>
+      </div>
+
+      <details class="accordion" open>
+        <summary>Exactly which students move where (official area-by-area breakdown) <span class="chev">▶</span></summary>
+        <div class="acc-body">
+          <p class="small">These are LWSD's own stated reassignments, read directly from each scenario's description PDF. Where the district published one combined count for two origin schools feeding the same destination, each origin now gets its own row below (marked "part of" with the shared total) so no school's outgoing move is hidden inside a merged cell — the district's PDFs do not break those combined counts down further by origin school.</p>
+
+          <h4 style="margin-bottom:6px;">Scenario A — 147 students total</h4>
+          <div class="table-scroll">
+            <table>
+              <tr><th>From</th><th>To</th><th>Students</th></tr>
+              <tr><td>Thoreau (west of 90th Ave NE, south of NE 145th St)</td><td><b>Juanita ES</b></td><td>34</td></tr>
+              <tr><td>Bell (south of NE 126th St)</td><td><b>Keller ES</b></td><td>part of 62 (combined w/ Frost; split not published)</td></tr>
+              <tr><td>Frost (south of NE 132nd St, west of I-405)</td><td><b>Keller ES</b></td><td>part of 62 (combined w/ Bell)</td></tr>
+              <tr><td>Frost (south of NE 124th St)</td><td><b>Muir ES</b></td><td>33</td></tr>
+              <tr><td>Thoreau (west of 87th Ave NE, south of NE 137th St)</td><td><b>Sandburg ES</b></td><td>part of 18 (combined w/ Juanita; split not published)</td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (south of NE 124th St / 93rd Ln NE, incl. NE 10th Pl)</b></td><td><b>Sandburg ES</b></td><td><b>part of 18 (combined w/ Thoreau; split not published)</b></td></tr>
+              <tr><td colspan="2" style="text-align:right"><b>Total</b></td><td><b>147</b></td></tr>
+            </table>
+          </div>
+          <div class="disclaimer" style="margin-top:10px;"><b>Net effect on Juanita (Scenario A):</b> Juanita <b>gains</b> 34 students from Thoreau, and <b>loses</b> an unspecified share of the 18 students moving to Sandburg (that line is shared with a Thoreau-origin area and LWSD's PDF doesn't split it further). So yes — Juanita does lose some students under Scenario A, it just isn't broken out as its own clean number in the district's source document.</div>
+
+          <h4 style="margin: 20px 0 6px;">Scenario B — 298 students total</h4>
+          <div class="table-scroll">
+            <table>
+              <tr><th>From</th><th>To</th><th>Students</th></tr>
+              <tr><td>Frost (south of NE 132nd St, west of I-405)</td><td><b>Bell ES</b></td><td>20</td></tr>
+              <tr><td>Keller (south of NE 132nd St; north of Juanita-Woodinville Way)</td><td><b>Juanita ES</b></td><td>86</td></tr>
+              <tr><td>Keller (south of Juanita-Woodinville Way, north of NE 132nd St)</td><td><b>Frost ES</b></td><td>53</td></tr>
+              <tr><td>Frost (east of 124th Ave NE / north of 142nd Pl; south of NE 124th St)</td><td><b>Muir ES</b></td><td>48</td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (south of NE 124th St)</b></td><td><b>Sandburg ES</b></td><td><b>part of 76 (combined w/ Bell; split not published)</b></td></tr>
+              <tr><td>Bell (south of NE 124th St, between 98th-104th Ave NE, north of NE 116th St)</td><td><b>Sandburg ES</b></td><td>part of 76 (combined w/ Juanita)</td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (east of 90th Ave NE, between NE 134th-139th St)</b></td><td><b>Thoreau ES</b></td><td><b>15 (exact)</b></td></tr>
+              <tr><td colspan="2" style="text-align:right"><b>Total</b></td><td><b>298</b></td></tr>
+            </table>
+          </div>
+          <p class="small">Keller becomes a standalone preschool center under Scenario B, so all current Keller K-5 students (86+53=139 of the 298) move to Juanita or Frost.</p>
+          <div class="disclaimer" style="margin-top:10px;"><b>Net effect on Juanita (Scenario B):</b> Juanita <b>gains</b> 86 students from Keller, and <b>loses</b> an exact 15 students to Thoreau plus an unspecified share of the 76 moving to Sandburg (shared with a Bell-origin area).</div>
+
+          <h4 style="margin: 20px 0 6px;">Scenario C — 298 students total (Juanita closes)</h4>
+          <div class="table-scroll">
+            <table>
+              <tr><th>From</th><th>To</th><th>Students</th></tr>
+              <tr><td>Bell (south of NE 126th St; south of NE 132nd St, east of NE 108th St)</td><td><b>Frost ES</b></td><td>42</td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (south of NE 136th St, north of NE 131st Way)</b></td><td><b>Keller ES</b></td><td><b>part of 68 (combined w/ Frost; split not published)</b></td></tr>
+              <tr><td>Frost (west of I-405, north of 132nd Ave NE)</td><td><b>Keller ES</b></td><td>part of 68 (combined w/ Juanita)</td></tr>
+              <tr><td>Frost (east of 124th Ave NE / north of 142nd Pl; south of NE 124th St)</td><td><b>Muir ES</b></td><td>48</td></tr>
+              <tr><td>Thoreau (west of 90th Ave NE, south of NE 137th St)</td><td><b>Sandburg ES</b></td><td>part of 95 (combined w/ Juanita; split not published)</td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (south of NE 131st Way)</b></td><td><b>Sandburg ES</b></td><td><b>part of 95 (combined w/ Thoreau; split not published)</b></td></tr>
+              <tr style="background:var(--cp-accent-soft)"><td><b>Juanita (north of NE 136th St)</b></td><td><b>Thoreau ES</b></td><td><b>45 (exact)</b></td></tr>
+              <tr><td colspan="2" style="text-align:right"><b>Total</b></td><td><b>298</b></td></tr>
+            </table>
+          </div>
+          <div class="disclaimer" style="margin-top:10px;"><b>Net effect on Juanita (Scenario C):</b> Juanita closes entirely — <b>every</b> current Juanita K-5 student (~307-321) is redistributed: 45 exactly to Thoreau, plus shares of the combined 68-student line to Keller and the combined 95-student line to Sandburg. Those two combined lines plus the 45 only add up to 208 students that are officially attributable to Juanita's closure — well short of Juanita's actual ~307 enrollment. This gap is already flagged in Research Gaps; LWSD has not published a full reconciliation.</div>
+          <div class="source">Source: JuanitaAreaDescriptionofScenarioA.pdf, JuanitaAreaDescriptionofScenarioB.pdf, JuanitaAreaDescriptionofScenarioC.pdf — official LWSD documents, downloaded and read directly Dec 7, 2026.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Scenario A — stays open, no closures <span class="chev">▶</span></summary>
+        <div class="acc-body">
+          <ul>
+            <li>Fewest students affected of the three scenarios (147).</li>
+            <li>Balances every elementary school in the area to roughly 79-95% utilization with no closures.</li>
+            <li><b>Correction:</b> Scenario A does <i>not</i> avoid Kamiakin Middle School overcrowding — official data shows Kamiakin at 137% in 2028-29 under Scenario A, actually higher than the 132% it would reach with no boundary changes at all (though still lower than Scenario C's 142%). An earlier version of this page stated A avoids this problem; it does not.</li>
+            <li>Still reassigns two specific groups of families — gained from Thoreau, lost to Sandburg (south of NE 124th St / 93rd Ln NE) — a real disruption for those households.</li>
+            <li>Thoreau's enrollment drops notably under A (-78 students by 2028-29 per the official data), which could affect programs/staffing there.</li>
+            <li><b>Previously missed detail:</b> Scenario A's official program changes also move <b>4 preschool classrooms from Keller ES to Thoreau ES</b> — a preschool consolidation that hadn't been surfaced in this app before. The same continuity questions raised about Scenario C's preschool consolidation at Juanita (loss of on-site K-5 peer models, a same-building transition to kindergarten) would apply to these specific Keller-area preschool families too.</li>
+            <li>The combined 62-student Bell+Frost→Keller line and 18-student Thoreau+Juanita→Sandburg line are not split by origin school in the official document — see Research Gaps.</li>
+            <li class="small">Program note: Quest remains at Thoreau under this scenario; the Discovery choice program stays at Sandburg (it only moves to Bell under Scenarios B and C).</li>
+          </ul>
+          <div class="source">Source: PTA research doc + official JuanitaAreaDescriptionofScenarioA.pdf.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Scenario B — stays open, grows capacity <span class="chev">▶</span></summary>
+        <div class="acc-body">
+          <ul>
+            <li>Juanita's capacity expands (368→414 seats) and gains the Quest program.</li>
+            <li>More students affected than A (298 vs. 147).</li>
+            <li>Some Juanita-area families would move twice — boundary lines reassign pieces of the community to two different schools (Sandburg and Thoreau) while Juanita simultaneously gains families from Keller.</li>
+            <li>Keller becomes a standalone preschool center under this scenario; ends K-5 use of Keller's gym and music room.</li>
+            <li>Juanita's projected utilization (93%) is slightly tighter than Scenario A's (94%).</li>
+          </ul>
+          <div class="source">Source: PTA research doc + official JuanitaAreaDescriptionofScenarioB.pdf.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Scenario C — Juanita closes <span class="chev">▶</span></summary>
+        <div class="acc-body">
+          <p class="small"><i>Official data does show some capacity/utilization upsides for families reassigned under this scenario — see the Objective Opportunities page for the full, honest breakdown.</i></p>
+          <ul>
+            <li>Largest student disruption of the three scenarios: 298 students affected (per the official PDF — same as Scenario B, roughly double Scenario A's 147), splitting the community three ways (Thoreau, Keller, Sandburg).</li>
+            <li>Projected to push Kamiakin Middle School to 142% utilization in 2028-29 (vs. 132% if nothing changes), still 103% in 2030-31 after a new building opens.</li>
+            <li>Sandburg (494-504 students) and Thoreau (375-398 students) would need to absorb added classes — raising open questions about gym/music-room/specialist capacity.</li>
+            <li>Ends Juanita's walkable-neighborhood model (currently only 3 bus routes); some families near the Goodwill-site development may need to cross a busy arterial (100th Ave NE) to reach Keller.</li>
+            <li>Puts continuity of Juanita's established programs at risk: the IslandWood 5th-grade outdoor-ed trip, 30 PTA-run programs, and Boys &amp; Girls Club child care (see the Program Comparison page for how this plays out at each receiving school).</li>
+            <li>Preschoolers lose on-site K-5 peer models and a same-building transition into kindergarten.</li>
+            <li>Contains a data inconsistency flagged in research: Thoreau is listed at 414 seats in Scenario C but 322 seats in Scenario A (both keep Quest) — unresolved, see Research Gaps.</li>
+          </ul>
+          <div class="source">Source: PTA research doc + official JuanitaAreaDescriptionofScenarioC.pdf.</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- NUMBERS -->
+    <section class="page" id="page-numbers">
+      <div class="page-header">
+        <h2>By the Numbers</h2>
+        <p class="lede">Enrollment, capacity, and staffing data cross-referenced between the Juanita PTA research document and LWSD's own official scenario PDFs.</p>
+      </div>
+
+      <details class="accordion" open>
+        <summary>2028-29 projected K-5 enrollment by school <span class="chev">▶</span></summary>
+        <div class="acc-body table-scroll">
+          <table>
+            <tr><th>School</th><th>Current (2025-26)</th><th>Scenario A</th><th>Δ A</th><th>Scenario B</th><th>Δ B</th><th>Scenario C</th><th>Δ C</th></tr>
+            <tr><td>Bell</td><td>466</td><td>383</td><td>-83</td><td>432</td><td>-34</td><td>392</td><td>-74</td></tr>
+            <tr><td><b>Juanita</b></td><td><b>307</b></td><td><b>346</b></td><td><b>+39</b></td><td><b>386</b></td><td><b>+79</b></td><td><b>0</b></td><td><b>-307</b></td></tr>
+            <tr><td>Sandburg</td><td>323</td><td>366</td><td>+43</td><td>440</td><td>+117</td><td>496</td><td>+173</td></tr>
+            <tr><td>Thoreau</td><td>342</td><td>264</td><td>-78</td><td>350</td><td>+8</td><td>383</td><td>+41</td></tr>
+            <tr><td>Frost</td><td>433</td><td>351</td><td>-82</td><td>417</td><td>-16</td><td>400</td><td>-33</td></tr>
+            <tr><td>Keller</td><td>218</td><td>334</td><td>+116</td><td>0</td><td>-218</td><td>333</td><td>+115</td></tr>
+            <tr><td>Muir</td><td>329</td><td>377</td><td>+48</td><td>401</td><td>+72</td><td>410</td><td>+81</td></tr>
+            <tr><td><b>Totals</b></td><td>2418</td><td>2421</td><td>+3</td><td>2426</td><td>+8</td><td>2414</td><td>-4</td></tr>
+          </table>
+          <p class="small">2035-36 figures follow the same pattern (Juanita: 312 current → 350 under A, 391 under B, 0 under C).</p>
+          <div class="source">Source: "Numbers Compare" workbook (district scenario sheets), cross-checked against the official scenario PDFs.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Capacity &amp; utilization, all affected schools (official LWSD data) <span class="chev">▶</span></summary>
+        <div class="acc-body table-scroll">
+          <table>
+            <tr><th>School</th><th>Current util.</th><th>Scenario A 2028-29</th><th>Scenario B 2028-29</th><th>Scenario C 2028-29</th><th>Scenario C 2035-36</th></tr>
+            <tr><td>Bell ES</td><td>108%</td><td>88%</td><td>99%</td><td>90%</td><td>91%</td></tr>
+            <tr><td><b>Juanita ES</b></td><td><b>85%</b></td><td><b>94%</b></td><td><b>93%</b></td><td><b>Closed</b></td><td><b>Closed</b></td></tr>
+            <tr><td>Sandburg ES</td><td>77%</td><td>80%</td><td>83%</td><td>94%</td><td>95%</td></tr>
+            <tr><td>Thoreau ES</td><td>88%</td><td>82%</td><td>85%</td><td>92%</td><td>96%</td></tr>
+            <tr><td>Frost ES</td><td>105%</td><td>80%</td><td>95%</td><td>91%</td><td>92%</td></tr>
+            <tr><td>Keller ES</td><td>100%</td><td>91%</td><td>0% (closed as ES)</td><td>90%</td><td>91%</td></tr>
+            <tr><td>Muir ES</td><td>91%</td><td>91%</td><td>97%</td><td>99%</td><td>93%</td></tr>
+            <tr><td>Finn Hill MS</td><td>78%</td><td>79%</td><td>93%</td><td>76%</td><td>64%</td></tr>
+            <tr><td>Kamiakin MS</td><td>117%</td><td>137%</td><td>116%</td><td>142%</td><td>87%</td></tr>
+          </table>
+          <div class="source">Source: JuanitaAreaDescriptionofCurrentSituation.pdf and JuanitaAreaDescriptionofScenarioA/B/C.pdf — official LWSD capacity tables, downloaded Dec 7, 2026.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Classrooms &amp; staffing (2025-26 baseline) <span class="chev">▶</span></summary>
+        <div class="acc-body table-scroll">
+          <table>
+            <tr><th>School</th><th>K-5 students</th><th>Classes needed</th><th>Avg class size</th><th>Certificated teachers (2024-25)</th></tr>
+            <tr><td><b>Juanita</b></td><td><b>321</b></td><td><b>15</b></td><td><b>21.4</b></td><td><b>29</b></td></tr>
+            <tr><td>Sandburg</td><td>370</td><td>17</td><td>21.8</td><td>28</td></tr>
+            <tr><td>Thoreau</td><td>383</td><td>18</td><td>21.3</td><td>26</td></tr>
+            <tr><td>Keller</td><td>277</td><td>14</td><td>19.8</td><td>23</td></tr>
+            <tr><td>Bell</td><td>431</td><td>19</td><td>22.7</td><td>37</td></tr>
+            <tr><td>Frost</td><td>447</td><td>21</td><td>21.3</td><td>42</td></tr>
+            <tr><td>Muir</td><td>384</td><td>18</td><td>21.3</td><td>33</td></tr>
+          </table>
+          <p class="small">Class caps used: 24 (K-1), 26 (2-3), 28 (4-5). Teacher counts include all certificated staff, from OSPI 2024-25 data. Closing a school is estimated to save only about 2-4 classroom teachers district-wide, since most classroom/specialist time moves with the students.</p>
+          <div class="source">Source: Juanita PTA research document, citing OSPI Report Card Enrollment 2025-26 and Teacher Demographics 2017-18 to 2024-25.</div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Other district-sourced data points worth highlighting <span class="chev">▶</span></summary>
+        <div class="acc-body">
+          <ul>
+            <li><b>Portables today:</b> Bell-3, Frost-4, Keller-1, Muir-2, Sandburg-1, Thoreau-3, Kamiakin MS-7 (removed when Kamiakin's new building opens Fall 2029). Juanita has 0 portables.</li>
+            <li><b>Capacity formula (elementary):</b> total usable classrooms minus program-use rooms (music/art/science/resource), × ~23 students per classroom.</li>
+            <li><b>Juanita High School</b> itself sits at 88% today, projected 90% (2028-29), 96% (2030-31), 86% (2035-36) — relevant context since Juanita ES feeds Juanita HS.</li>
+            <li><b>Quest program:</b> currently at Thoreau ES (district notes it is "sunsetting" district-wide); stays at Thoreau under Scenarios A and C, moves to Juanita under Scenario B.</li>
+            <li><b>Preschool today:</b> 3 classrooms at Bell, 4 at Keller, 2 at Juanita (9 total in the feeder area).</li>
+          </ul>
+          <div class="source">Source: JuanitaAreaDescriptionofCurrentSituation.pdf, official LWSD document.</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- OBJECTIVE OPPORTUNITIES -->
+    <section class="page" id="page-opportunities">
+      <div class="page-header">
+        <h2>Objective Opportunities — All Scenarios</h2>
+        <p class="lede">District-sourced potential upsides for families affected by each scenario, reported honestly alongside the rough edges. Built directly from LWSD's official capacity/utilization tables (JuanitaAreaDescriptionofCurrentSituation.pdf and Scenario A/B/C PDFs), comparing each scenario's 2028-29 figures against both today's utilization and the "do-nothing" 2028-29 baseline (what would happen with no boundary changes at all).</p>
+      </div>
+
+      <div class="card">
+        <h3>Quick comparison: 2028-29 utilization, by scenario</h3>
+        <div class="table-scroll">
+          <table>
+            <tr><th>School</th><th>Today</th><th>Do-nothing baseline</th><th>Scenario A</th><th>Scenario B</th><th>Scenario C</th></tr>
+            <tr><td>Bell ES</td><td>108%</td><td>107%</td><td>88%</td><td>99%</td><td>90%</td></tr>
+            <tr><td>Juanita ES</td><td>85%</td><td>83%</td><td>94%</td><td>93%</td><td>Closed</td></tr>
+            <tr><td>Sandburg ES</td><td>77%</td><td>70%</td><td>80%</td><td>83%</td><td>94%</td></tr>
+            <tr><td>Thoreau ES</td><td>88%</td><td>106%*</td><td>82%</td><td>85%</td><td>92%</td></tr>
+            <tr><td>Frost ES</td><td>105%</td><td>99%</td><td>80%</td><td>95%</td><td>91%</td></tr>
+            <tr><td>Keller ES</td><td>100%</td><td>59%</td><td>91%</td><td>Closed (ES)</td><td>90%</td></tr>
+            <tr><td>Muir ES</td><td>91%</td><td>79%</td><td>91%</td><td>97%</td><td>99%</td></tr>
+            <tr><td>Finn Hill MS</td><td>78%</td><td>83%</td><td>79%</td><td>93%</td><td>76%</td></tr>
+            <tr><td>Kamiakin MS</td><td>117%</td><td>132%</td><td>137%</td><td><b>116%</b></td><td>142%</td></tr>
+          </table>
+        </div>
+        <p class="small">*Thoreau's "do-nothing" figure uses the 322-seat capacity shown in the Current Situation PDF, which conflicts with the 414-seat figure shown elsewhere for the same building — this is the unresolved capacity discrepancy already flagged in Research Gaps, so treat Thoreau's "do-nothing" column with caution.</p>
+        <div class="source">Source: JuanitaAreaDescriptionofCurrentSituation.pdf and JuanitaAreaDescriptionofScenarioA/B/C.pdf, official LWSD documents, downloaded and read directly Dec 7, 2026.</div>
+      </div>
+
+      <h3 style="margin-top:28px;">Scenario A — stays open, no closures</h3>
+      <details class="accordion" open>
+        <summary>Bell and Frost get real relief from today's overcrowding <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Bell is overcrowded today at <b>108%</b> and would still be at 107% if nothing changes — Scenario A eases it to <b>88%</b>. Frost similarly eases from 105% today to <b>80%</b>. Families who remain at these two schools (most of Bell's and much of Frost's population isn't reassigned) would see real relief from crowding.</p></div>
+      </details>
+      <details class="accordion" open>
+        <summary>Keller is rescued from becoming severely under-enrolled <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>If nothing changes, Keller's utilization would fall to just <b>59%</b> by 2028-29 as enrollment naturally declines — a building heading toward future closure risk. Scenario A reassigns Bell and Frost-area families into Keller, bringing it to a much healthier <b>91%</b>, which plausibly makes Keller a less likely target for a future closure scenario.</p></div>
+      </details>
+      <details class="accordion">
+        <summary>Thoreau eases from a tight do-nothing projection <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Thoreau's own capacity-discrepancy numbers make this one hard to read cleanly (see note above), but on the figures LWSD published, Thoreau would run at a tight 106% if nothing changes, versus 82% under Scenario A.</p></div>
+      </details>
+      <div class="disclaimer"><b>Honest caveat:</b> Scenario A does <i>not</i> relieve Kamiakin Middle School — it actually runs <b>higher</b> (137% in 2028-29) than doing nothing at all (132%), though still better than Scenario C's 142%. Families whose middle-schooler feeds Kamiakin under this scenario would face real overcrowding, not relief.</div>
+
+      <h3 style="margin-top:28px;">Scenario B — stays open, grows capacity</h3>
+      <details class="accordion" open>
+        <summary>The only scenario that actually relieves Kamiakin Middle School <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Scenario B is the <b>only one of the three</b> that brings Kamiakin utilization <i>below</i> the do-nothing baseline — <b>116%</b> in 2028-29 versus 132% if nothing changes (and versus 137% under A and 142% under C). This happens because Keller becomes a preschool-only center and its former K-5 students move into the Juanita/Frost feeder (which routes to Finn Hill MS), removing them from Kamiakin's feeder pattern entirely. Families whose children would otherwise feed Kamiakin get genuine, confirmed relief under this scenario.</p></div>
+      </details>
+      <details class="accordion" open>
+        <summary>Juanita gains capacity and a new program <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Juanita's building capacity rises from 368 to 414 seats, and it gains the Quest highly-capable program (moving from Thoreau). Juanita utilization lands at a reasonable 93%.</p></div>
+      </details>
+      <details class="accordion">
+        <summary>Frost eases from today's overcrowding, though less than under A <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Frost moves from 105% today to 95% under Scenario B — real but more modest relief than Scenario A provides (80%).</p></div>
+      </details>
+      <div class="disclaimer"><b>Honest caveat:</b> Bell climbs to a tight <b>99%</b> utilization and Finn Hill MS rises from 78% today to <b>93%</b> — both meaningfully tighter than under Scenario A. Muir also tightens to 97%. The Kamiakin relief above is real, but it comes with tighter conditions at several other schools.</div>
+
+      <h3 style="margin-top:28px;">Scenario C — Juanita closes</h3>
+      <details class="accordion" open>
+        <summary>Keller ES: maxed-out → right-sized <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Keller is at <b>100% capacity today</b> (276 seats / 277 students, plus 1 portable) — effectively no slack. Under Scenario C, Keller's capacity rises to 368 seats and utilization eases to <b>90-91%</b> through 2035-36. Families reassigned to Keller would enter a notably less crowded building than it is today.</p></div>
+      </details>
+      <details class="accordion" open>
+        <summary>Sandburg ES: under-enrolled → fully resourced <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Sandburg is only <b>70-77% utilized today</b>. Under Scenario C it reaches <b>93-95%</b>. Specialist staffing (PE, music, counseling) generally scales with enrollment, so a fuller Sandburg plausibly means fuller-time specialists and bigger peer cohorts than it has today.</p></div>
+      </details>
+      <details class="accordion" open>
+        <summary>Keller-routed families get a brand-new Kamiakin MS (Fall 2029) <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Kamiakin's capacity rises from 570 to 750 seats. Rough start: <b>142% utilization in 2028-29</b> (before the new building opens, and the worst of any scenario), easing to <b>103% (2030-31)</b> and <b>87% (2035-36)</b> — a newer, roomier facility than Finn Hill MS longer-term.</p></div>
+      </details>
+      <details class="accordion">
+        <summary>Thoreau-routed families keep Quest access <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Quest (highly-capable program) remains at Thoreau under Scenario C. Qualifying students could get more direct access without a separate transfer.</p></div>
+      </details>
+      <details class="accordion">
+        <summary>Finn Hill MS gets roomier for families still in its feeder <span class="chev">▶</span></summary>
+        <div class="acc-body"><p>Finn Hill (still serving Bell/Sandburg/Thoreau) drops from 78% today to <b>76% → 67% → 64%</b> by 2035-36 — likely smaller classes and more elective room.</p></div>
+      </details>
+      <div class="disclaimer"><b>Honest caveat:</b> Muir ES hits <b>99% utilization in 2028-29</b> — tight, not a clean win. Kamiakin's 142% is the single worst overcrowding figure across all three scenarios, a real one-to-two-year problem before its new building opens. These are capacity/utilization upsides only — they don't offset the program-continuity losses (outdoor education, PTA programs, before/after-school care model) documented in Program &amp; Event Comparison.</div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3>Bottom line across all three</h3>
+        <ul>
+          <li><b>Scenario A</b> relieves Bell, Frost, and Keller's overcrowding/under-enrollment, but slightly worsens Kamiakin MS versus doing nothing.</li>
+          <li><b>Scenario B</b> is the only scenario that genuinely relieves Kamiakin MS, and the only one that grows Juanita's own capacity — but it tightens Bell, Finn Hill MS, and Muir more than Scenario A does.</li>
+          <li><b>Scenario C</b> delivers the clearest capacity wins for Keller and Sandburg specifically (today's most over- and under-enrolled buildings), plus a new Kamiakin building long-term for Keller-routed families — but at the cost of closing Juanita entirely, the worst short-term Kamiakin overcrowding, and the program-continuity risks documented elsewhere in this app.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- PROGRAMS -->
+    <section class="page" id="page-programs">
+      <div class="page-header">
+        <h2>Program &amp; Event Comparison</h2>
+        <p class="lede">All six sites verified as genuine Kirkland, WA / LWSD school PTAs/PTSAs, cross-checked via a link from each school's own official .lwsd.org site. Lists below are filtered to <b>actual family/student-facing programs and events only</b> — internal committee or governance roles (e.g., Communications Chair, Nominating Committee, Website Chair, Financial Review) are excluded, since those describe who runs things, not what the PTA actually does for families.</p>
+      </div>
+
+      <div class="card">
+        <h3>Published calendar events, Sept-Dec 2026</h3>
+        <div class="table-scroll">
+          <table>
+            <tr><th>School</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th><th>Total</th><th>Calendar type</th></tr>
+            <tr><td><b>Juanita</b></td><td>10</td><td>20</td><td>16</td><td>10</td><td><b>56</b></td><td>Public Google Calendar embed</td></tr>
+            <tr><td>Keller</td><td>3</td><td>11</td><td>7</td><td>13</td><td>34</td><td>Public Google Calendar embed</td></tr>
+            <tr><td>Thoreau</td><td>8</td><td>5</td><td>6</td><td>3</td><td>22</td><td>Public Google Calendar embed</td></tr>
+            <tr><td>Bell <span class="small">(distinct named events)</span></td><td>2</td><td>6</td><td>3</td><td>0 new*</td><td>~11</td><td>Custom calendar widget</td></tr>
+            <tr><td>Muir <span class="small">(distinct named events)</span></td><td>4</td><td>4</td><td>3</td><td>2</td><td>~13</td><td>Custom calendar widget</td></tr>
+            <tr><td>Sandburg (+DCS)</td><td colspan="4" style="text-align:center">Calendar link requires Google sign-in — not publicly viewable</td><td>n/a</td><td>Private/unconfirmed</td></tr>
+          </table>
+        </div>
+        <p class="small">Juanita, Keller, and Thoreau figures count each calendar "day cell" entry as shown by the Google Calendar embed, which counts every day of a multi-day all-day entry (e.g., "Winter break - no school") separately — this slightly inflates raw totals versus a count of distinct named events, but the method is identical across all three, so the relative comparison among them is fair. Bell and Muir use custom calendar widgets that instead show distinct named events directly, so their counts aren't directly comparable in scale to the other three, only in kind. *Bell's Holiday Gift Drive began Nov 20 and continued into December, so it is not counted again as "new" in December.</p>
+        <div class="source">Source: juanitaelpta.com/connect/calendar; kellerpta.givebacks.com/w/events; thoreaupta.givebacks.com; agbellptsa.org/Calendar; muirptsa.org/community_events; sandburgdcsptsa.org — all visited directly Dec 7, 2026.</div>
+      </div>
+
+      <div class="card">
+        <h3>Published annual fundraising goals / impact statements</h3>
+        <div class="table-scroll">
+          <table>
+            <tr><th>School</th><th>Published goal or allocation</th><th>Flagship fundraiser</th></tr>
+            <tr><td><b>Juanita</b></td><td><b>$38,000</b> total goal (2026), ≈$125/student</td><td>Jagathon</td></tr>
+            <tr><td>Sandburg (+DCS)</td><td><b>$75/student</b> total ask, itemized: Staff/School Support $34, Enrichment $9, <b>5th Grade Event $11</b>, Community Events $13, Operations $8</td><td>Annual donation drive (no named run/walk event found)</td></tr>
+            <tr><td>Thoreau</td><td>No total dollar goal published; described as "the way we fund all our programs and events," collected over a 2-week window each fall</td><td>Ribbit Run</td></tr>
+            <tr><td>Keller</td><td>No annual goal published; relies on ongoing passive-giving programs instead of one campaign</td><td>None named — Smith Brothers Farms referral, Givebacks Shop-to-Give, Box Tops, Fred Meyer Rewards</td></tr>
+            <tr><td>Bell</td><td>No annual goal published</td><td>Fun Run/Fundraiser; Snapdoodle Toys 20% Giveback Week</td></tr>
+            <tr><td>Muir</td><td>No specific dollar goal published; general "Powering Muir: Your Impact in Action!" statement</td><td>JME Fun Run (fall); several single-day restaurant nights (MOD Pizza, Panera, Mendocino Farms, Dough Zone)</td></tr>
+          </table>
+        </div>
+        <p class="small"><b>Notable finding:</b> Sandburg's itemized fundraising breakdown includes an explicit <b>"5th Grade Event" line at $11 per student</b> — meaning Sandburg does fund something for its 5th graders, which an earlier pass of this research missed. However, the specific program (a day event/celebration vs. an overnight outdoor-ed trip) is not named on Sandburg's public pages, so it still cannot be confirmed as comparable to Juanita's 4-day/3-night IslandWood trip or Thoreau's 1-day Camp Seymour trip.</p>
+        <div class="source">Source: juanitaelpta.com (Jagathon); sandburgdcsptsa.org/donate; thoreaupta.givebacks.com/w/fundraising; kellerpta.givebacks.com/w/give; agbellptsa.org/fundraisers; muirptsa.org/fundraising — all visited directly Dec 7, 2026.</div>
+      </div>
+
+      <div class="card">
+        <h3>Before/after-school care — by school's own official page (not the PTA)</h3>
+        <p>LWSD publishes a single district-wide page naming the before/after-care provider at every elementary school. This directly resolves a question flagged earlier in Research Gaps.</p>
+        <div class="table-scroll">
+          <table>
+            <tr><th>School</th><th>Provider</th><th>Run by</th></tr>
+            <tr style="background:var(--cp-accent-soft)"><td><b>Juanita</b></td><td><b>Boys &amp; Girls Clubs of King County</b> (Kirkland site) — before <i>and</i> after school program</td><td><b>Community nonprofit partner</b> (not the district)</td></tr>
+            <tr><td>Keller</td><td>LWSD Extended Day</td><td>District-run (district hires/supervises staff)</td></tr>
+            <tr><td>Sandburg / Discovery</td><td>LWSD Extended Day</td><td>District-run</td></tr>
+            <tr><td>Thoreau</td><td>LWSD Extended Day</td><td>District-run</td></tr>
+            <tr><td>Bell</td><td>LWSD Extended Day</td><td>District-run</td></tr>
+            <tr><td>Muir</td><td>LWSD Extended Day</td><td>District-run</td></tr>
+          </table>
+        </div>
+        <p><b>What this confirms:</b> Juanita is the only one of these six schools with a Boys &amp; Girls Club before/after-care program — every other school (Keller, Sandburg, Thoreau, Bell, Muir) relies on the district-run LWSD Extended Day program instead. Under any scenario that moves Juanita families to Keller, Sandburg, or Thoreau, families would be switching from a nonprofit-run child care model to a district-run one.</p>
+        <p class="small">LWSD's own Extended Day page states that <b>enrollment is waitlist-based</b>: the waitlist for the following school year opens Feb 1 at 2 p.m., families requesting full-time (M-F, both AM &amp; PM) get priority, and space is offered as it becomes available — consistent with the PTA research document's concern that families moved to a new school could face a waitlist for care rather than immediate access. Exact costs and financial-aid terms for Extended Day vs. Boys &amp; Girls Club were not confirmed and remain a research gap.</p>
+        <div class="source">Source: lwsd.org/programs/before-after-school-care and lwsd.org/programs/before-after-school-care/extended-day-program, official LWSD pages, read directly Dec 7, 2026.</div>
+      </div>
+
+      <div class="card">
+        <h3>Supporting foundations</h3>
+        <p><b>Juanita Schools Foundation</b> — an independent 501(c)(3) nonprofit (EIN 91-1671022, formed 1995) dedicated specifically to the Juanita Elementary/Juanita High School community, listed directly on juanita.lwsd.org. Per the Juanita parent who requested this research, it funds school supplies and the after-school enrichment classes program — consistent with the "Fall 2026 After School Enrichment" class schedule confirmed on Juanita's own site. This is a dedicated, building-level funding source <b>in addition to</b> PTA fundraising (Jagathon) and the district-wide foundation below.</p>
+        <p><b>Lake Washington Schools Foundation (LWSF)</b> — a separate, <i>district-wide</i> nonprofit (not school-specific) that funds programs across all of LWSD, including Pantry Packs (weekend food security) at multiple schools. Linked from Thoreau's official site; likely accessible to/benefiting every LWSD school, including all six in this comparison.</p>
+        <p class="small"><b>No dedicated building-level foundation (comparable to Juanita's) was found for Keller, Sandburg, Thoreau, Bell, or Muir</b> on their official school sites or via public nonprofit registries search. If one exists but wasn't surfaced by this search, it should be confirmed directly with each school's office.</p>
+        <div class="source">Source: juanita.lwsd.org/students-and-families/juanita-schools-foundation; causeiq.com (Juanita Schools Foundation profile, EIN 91-1671022); thoreau.lwsd.org (Lake Washington Schools Foundation link); lwsf.org — all visited directly Dec 7, 2026.</div>
+      </div>
+
+      <details class="accordion" open>
+        <summary>Juanita (baseline) — 30 programs/events <span class="chev">▶</span><span class="badge">30 programs · 56 cal. entries</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> 4 days / 3 nights at IslandWood (Bainbridge Island) — PTA-funded with financial aid for families in need; classes save toward it from kindergarten via the Jagathon.</p>
+          <p><b>Programs &amp; events:</b> Jagathon (fundraiser, $38,000 2026 goal, ~$125/student), Meet &amp; Greet, Welcome Back Family Social, Popcorn Friday, Family Movie Night, Holiday Bazaar, Earth Day Extravaganza, Talent Show (Juanita's Got Talent), School Play, Mothers &amp; More breakfast, Father Figure breakfast, Yearbook, Student Directory, Juanita El Math Challenge, Science &amp; Magic Show assembly, Anti-Bullying assembly, Book Swap, Reflections, Summer Reading Program, Mystery Reader Program, Digging Garden, Green Team raised garden beds, classroom calm-down corners, Pantry Packs, campus improvements, teacher grants, Artist in Residence, Art Docent, 3rd grade swim lessons, Spiritwear store.</p>
+          <p class="small">Not PTA-run but present on campus: Boys &amp; Girls Club before/after-school care with financial aid.</p>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Thoreau — 25 programs/events (committees excluded) <span class="chev">▶</span><span class="badge">25 programs · 22 cal. entries</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> <b>1 day</b> at Camp Seymour — PTA fundraises to keep cost affordable ("5th Grade Fundraising"). Substantially shorter than Juanita's 4-day/3-night IslandWood trip.</p>
+          <p><b>Programs &amp; events:</b> 1st Day Welcome/Back, 5th Grade Fundraising (Camp Seymour), Assemblies, Art Docent, Back to Business Day/Popsicles Social, Band &amp; Orchestra, Bingo Night, Book Fair, Book Rodeo/Swap, Carnival, Community Choir, Classroom/Teacher Grants, Dance Week &amp; Spring Dance Night, Ribbit Run (fundraiser), Square Art (fundraiser), Holiday Community ART-ivity, Math Enrichment &amp; Competitions, Movie Nights, Nature Vision (in-class environmental program), Pantry Packs, Picture Day, Reading Night, Reflections, Science Day, Walk/Bike/Roll to School Week, Spirit Wear, Staff Appreciation, STEAM Night, STEM Docent, Talent Show, Trunk 'n' Treat, Vision/Hearing Testing, Yearbook.</p>
+          <p class="small"><b>Excluded as internal committees/governance, not programs:</b> Advocacy, Communications, Membership, DEI (no standalone named event found), Emergency Prep (no public detail confirming a concrete family-facing activity vs. a planning role), Special Needs (support/liaison role, no named event found), PTA Awards (internal recognition, not family-facing), Sustainability/Herbicide-Free (a campus policy position, not an event families attend or receive). Verified via thoreaupta.givebacks.com, linked directly from thoreau.lwsd.org (LWSD PTA unit 02.08.60). Recent confirmed events: Ribbit Run fun-run fundraiser, Thoreau Community Night (Nov 13).</p>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Keller — 4 programs/events (committees excluded) <span class="chev">▶</span><span class="badge">4 programs · 34 cal. entries</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> No outdoor-ed camp program found on the PTA site.</p>
+          <p><b>Programs &amp; events:</b> Before/After-School Enrichment (seasonal, scholarships up to $200), 4th-5th Grade Band (not PTA-funded), Kelso's Choice SEL curriculum &amp; resources (K-2), Summer Camp resource guide.</p>
+          <p class="small"><b>Excluded as internal committee, not a program:</b> "DEI team" (no standalone named event or curriculum beyond the Kelso's Choice materials already counted). WhatsApp grade-level groups also excluded here — a communication tool, not a program/event. Verified via kellerpta.givebacks.com, linked directly from keller.lwsd.org/activities/pta-events. December calendar showed only 3 named events all month (Winter Sing-along, Meet &amp; Mingle, PTA Board meeting) plus winter break days.</p>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Sandburg (+ Discovery Community School) — 9 programs/events <span class="chev">▶</span><span class="badge">9 programs · calendar unavailable</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> Not independently confirmed — but the published fundraising budget includes an $11/student "5th Grade Event" line (see Fundraising Goals table above). The specific program is not named on public pages.</p>
+          <p><b>Programs &amp; events:</b> Fall Enrichment, Winter Enrichment, Math Enrichment, Reflections, Diversity Night, Book Rodeo, Trunk or Treat, Dance Week, School Play.</p>
+          <p class="small">"The Scoop" monthly e-newsletter and Discovery Community School co-location noted for context but not counted as PTA-run programs. Verified via sandburgdcsptsa.org ("Kirkland, Washington" stated explicitly; address 12801 84th Ave NE, Kirkland 98034). Its public events calendar link requires Google sign-in and isn't publicly viewable — unlike the other five schools' calendars — so no comparable event count could be obtained.</p>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Bell (context only, not a Scenario C destination) — 27 programs/events (committees excluded) <span class="chev">▶</span><span class="badge">27 programs · ~11 named events</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> Has a "Fifth Grade Fundraising" program (implies a paid trip exists) — specific camp/program name not confirmed from public pages.</p>
+          <p><b>Programs &amp; events:</b> Welcome Back Ice Cream Social, Book Fair, Dine-Outs, Earth Day Event, Egg Drop, Emergency Prep (classroom supply kits), Enrichment Programs, Free Teacher Shop, Fifth Grade Fundraising, Fun Run/Fundraiser, Green Team, Hearing &amp; Vision Testing, Harvest Party, Holiday Gift Drive, Kindergarten Playdate, Math Competition, Multicultural Night, Pantry Packs, Reflections, Spring Celebration Party, School Pictures, School Play, Staff Welcome Brunch, Staff Appreciation, STEAM Night, Walk to School Week, Yearbook.</p>
+          <p class="small"><b>Excluded as internal committees/governance, not programs:</b> Advocacy &amp; Legislative, Bulletin Board, Communications, Community Events Committee (its actual events are already listed above individually), DEI Committee (no standalone named event found), Financial Review Committee, Nominating Committee, Parent Education (no public detail on actual workshops), Reader Board, Staff Liaison, Website Chair. Verified via agbellptsa.org (address 11212 NE 112th St, Kirkland 98033; PTSA #2.8.10). Confirmed named events by month: Sept — Back to School Ice Cream Social, School Picture Day; Oct — Walk &amp; Roll to School Week, Curriculum Night, Glow Run, Hearing &amp; Vision Screening, School Picture Retakes, Harvest Party; Nov — Science Day, S.T.E.A.M. Night, Holiday Gift Drive (continues into Dec).</p>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>Muir (context only, not a Scenario C destination) — 16 programs/events <span class="chev">▶</span><span class="badge">16 programs · 13 named events</span></summary>
+        <div class="acc-body">
+          <p><b>5th grade outdoor education:</b> No outdoor-ed camp program found on the PTSA site.</p>
+          <p><b>Programs &amp; events:</b> Donuts &amp; Coffee @ Drop-off, Incoming Kindergarten Playdates, Back to School Social, JME Fun Run (fall fundraiser + culminating run day), MOD Pizza Fundraiser, Panera Fundraiser, National Bike/Walk/Roll to School Day, Scholastic Book Fair, Snapdoodle Giveback Week, Joe's Burgers Fundraiser, Muir Maker's Market &amp; Auction, Mendocino Farms Fundraiser, Dough Zone Fundraiser, Bingo Night, Heritage Night, Staff Appreciation Week, School Art Walk &amp; Spring Social.</p>
+          <p class="small">Verified via muir.lwsd.org/students-and-families/ptsa, linking directly to muirptsa.org (EIN 91-1086931, address 14012 132nd Ave NE, Kirkland 98034). No internal committee roles were listed on its public pages, so nothing needed to be excluded here.</p>
+        </div>
+      </details>
+
+      <div class="card">
+        <h3>What this suggests, honestly</h3>
+        <ul>
+          <li><b>Juanita's 5th-grade outdoor-ed trip (4 days/3 nights) is confirmed substantially longer than Thoreau's (1 day).</b> Keller and Muir show no outdoor-ed camp program at all on their current sites. Sandburg budgets $11/student for an unnamed "5th Grade Event" — a real finding, but still not confirmed as an equivalent overnight program.</li>
+          <li><b>Thoreau remains the most extensively programmed</b> of the three Scenario-C receiving schools even after removing committees (25 real programs vs. Sandburg's 9 and Keller's 4), and shows the most active recent event history among them.</li>
+          <li><b>Only Juanita and Sandburg publish a specific annual fundraising figure</b> (Jagathon's $38,000 / ~$125 per student; Sandburg's itemized $75 per student). Keller, Thoreau, Bell, and Muir describe their fundraising activity but do not publish a total dollar goal.</li>
+          <li><b>Keller and Sandburg still show meaningfully fewer published programs</b> than Thoreau, Juanita, or even Muir — a real but not conclusive signal, since it only reflects what's published online.</li>
+        </ul>
+        <p class="small"><b>Caveat:</b> this reflects only what each PTA/PTSA publishes online as of Dec 7, 2026 — not a comprehensive audit. Some schools may run equivalent programs through the school itself or communicate mainly via Facebook/WhatsApp. The programs-vs-committees filter above is a judgment call based on each site's own descriptions; where a "committee" name also corresponds to a named, family-facing event (e.g., Bell's Community Events Committee), the event itself is counted but the committee name is not counted separately.</p>
+      </div>
+    </section>
+
+    <!-- SOURCES -->
+    <section class="page" id="page-sources">
+      <div class="page-header">
+        <h2>Sources</h2>
+        <p class="lede">Everything used to build this page, for your own verification.</p>
+      </div>
+      <div class="card">
+        <ul>
+          <li><a href="https://www.lwsd.org/realignment" target="_blank">lwsd.org/realignment</a> — official LWSD realignment overview, timeline, and process description.</li>
+          <li><a href="https://www.lwsd.org/realignment/december-2026-open-house-scenarios" target="_blank">lwsd.org/realignment/december-2026-open-house-scenarios</a> — official scenario maps and description PDFs for every feeder area, including Juanita's Current Situation and Scenario A/B/C descriptions (downloaded and read directly Dec 7, 2026).</li>
+          <li><a href="https://www.lwsdboundaries.com/" target="_blank">lwsdboundaries.com</a> — unofficial LWSD boundary-check map tool, referenced for context.</li>
+          <li><i>Juanita PTA Boundary Realignment Advocacy Discussion</i> (Dec 4, 2026) — parent/PTA research document analyzing LWSD's draft scenario sheets, OSPI data, Juanita PTA program information, and Kirkland development records.</li>
+          <li><i>Numbers Compare</i> workbook — 2028-29 and 2035-36 projected enrollment by school and scenario, reproduced from LWSD's own scenario sheets.</li>
+          <li><a href="https://my.thoughtexchange.com/participate/671434576" target="_blank">LWSD ThoughtExchange feedback survey</a> — exact question wording extracted directly from the live survey on Dec 7, 2026 (no answers were submitted while reviewing it).</li>
+          <li><a href="https://www.juanitaelpta.com/" target="_blank">juanitaelpta.com</a> — Juanita Elementary PTA site and public events calendar.</li>
+          <li><a href="https://keller.lwsd.org/activities/pta-events" target="_blank">keller.lwsd.org</a> → <a href="https://kellerpta.givebacks.com/" target="_blank">kellerpta.givebacks.com</a> — Helen Keller Elementary PTA site and public events calendar.</li>
+          <li><a href="https://www.sandburgdcsptsa.org/" target="_blank">sandburgdcsptsa.org</a> — Sandburg &amp; Discovery Community School PTSA site.</li>
+          <li><a href="https://thoreau.lwsd.org/students-and-families/new-to-thoreau" target="_blank">thoreau.lwsd.org</a> → <a href="https://thoreaupta.givebacks.com/" target="_blank">thoreaupta.givebacks.com</a> — Thoreau Elementary PTA site and public events calendar.</li>
+          <li><a href="https://www.agbellptsa.org/" target="_blank">agbellptsa.org</a> — Alexander Graham Bell Elementary PTSA site and calendar (context only).</li>
+          <li><a href="https://muir.lwsd.org/students-and-families/ptsa" target="_blank">muir.lwsd.org</a> → <a href="https://www.muirptsa.org/" target="_blank">muirptsa.org</a> — John Muir Elementary PTSA site, calendar, and fundraising page (context only).</li>
+        </ul>
+        <p class="small">This page reflects information available as of December 7, 2026. LWSD's scenarios, dates, and figures may change as the district refines its proposals — always check lwsd.org/realignment for the latest before submitting feedback.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============== Sidebar nav ============== */
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('nav.sidenav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('scrim').classList.remove('show');
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+}
+document.querySelectorAll('nav.sidenav button').forEach(btn => {
+  btn.addEventListener('click', () => goPage(btn.dataset.page));
+});
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('scrim').classList.add('show');
+});
+document.getElementById('scrim').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('scrim').classList.remove('show');
+});
+</script>
+</body>
+</html>
